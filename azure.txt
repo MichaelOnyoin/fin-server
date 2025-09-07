@@ -1,0 +1,8 @@
+az storage container list --account-name formsrecognizerresoa276 --subscription 0ebeb970-f849-44b0-9df6-4efa3de67c14
+
+npx prisma init                      # once
+# edit .env and schema.prisma
+npx prisma db push                   # to push schema to Neon quickly
+# OR
+npx prisma migrate dev --name init  # for migrations
+npx prisma generate                  # generate the Prisma Client

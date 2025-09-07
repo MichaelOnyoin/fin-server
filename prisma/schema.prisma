@@ -1,0 +1,85 @@
+// generator
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Neon/Postgres
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id     Int     @id @default(autoincrement())
+  code   String  @unique
+  name   String
+  type   String  // Asset, Liability, Equity, Revenue, Expense
+  lines  JournalLine[]
+}
+
+model Vendor {
+  id                      Int     @id @default(autoincrement())
+  name                    String  @unique
+  defaultExpenseAccount   String?
+  taxId                   String?
+  currency                String? // ISO3
+  documents               Document[]
+}
+
+model Document {
+  id            String   @id @default(uuid())
+  source        String
+  originalName  String
+  blobUrl       String
+  status        String   // ingested, extracted, needs_review, posted
+  createdAt     DateTime @default(now())
+  vendor        Vendor?  @relation(fields: [vendorId], references: [id])
+  vendorId      Int?
+  extraction    Extraction?
+  journal       JournalEntry[]
+}
+
+model Extraction {
+  documentId   String  @id
+  model        String
+  json         Json
+  totalAmount  Decimal?
+  currency     String?
+  documentDate DateTime?
+  vendorName   String?
+  confidence   Float?
+  document     Document @relation(fields: [documentId], references: [id])
+}
+
+model JournalEntry {
+  id         String   @id @default(uuid())
+  document   Document? @relation(fields: [documentId], references: [id])
+  documentId String?
+  entryDate  DateTime
+  memo       String?
+  postedBy   String?
+  postedAt   DateTime  @default(now())
+  lines      JournalLine[]
+}
+
+model JournalLine {
+  id          String  @id @default(uuid())
+  journal     JournalEntry @relation(fields: [journalId], references: [id])
+  journalId   String
+  account     Account @relation(fields: [accountCode], references: [code])
+  accountCode String
+  debit       Decimal @default(0)
+  credit      Decimal @default(0)
+  description String?
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  entity    String
+  entityId  String
+  action    String
+  before    Json?
+  after     Json?
+  actor     String?
+  createdAt DateTime @default(now())
+}
